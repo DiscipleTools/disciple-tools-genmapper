@@ -740,7 +740,7 @@ class GenMapper {
               .attr('value', value.header)
               .attr('id', 'edit-' + field.header + '-' + value.header)
             td.append('span')
-              .html(valueDescription)
+              .text(valueDescription)
             td.append('br')
           }
         } else {
