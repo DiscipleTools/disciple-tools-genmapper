@@ -61,9 +61,6 @@ class DT_Genmapper_Metrics_Menu {
         require_once( __DIR__ . '/admin-general.php' );
 
         add_action( "admin_menu", array( $this, "register_menu" ) );
-        add_action( 'admin_enqueue_scripts', function() {
-            $this->scripts();
-        }, 1 );
     } // End __construct()
 
     private function current_tab_key() {
@@ -105,28 +102,6 @@ class DT_Genmapper_Metrics_Menu {
      * Menu stub. Replaced when Disciple Tools Theme fully loads.
      */
     public function extensions_menu() {}
-
-    public function scripts() {
-        wp_enqueue_media();
-        wp_localize_script( 'wp-api', 'genmapperWPApiShare', array(
-            'nonce' => wp_create_nonce( 'wp_rest' ),
-            'root' => esc_url_raw( rest_url() ) . 'dt-genmapper'
-        ));
-        wp_enqueue_script( 'jquery' );
-        wp_register_script( 'jquery-ui', 'https://code.jquery.com/ui/1.12.1/jquery-ui.min.js', array( 'jquery' ), '1.12.1' );
-        wp_enqueue_script( 'jquery-ui' );
-
-        // Localize script with array data\
-        wp_localize_script(
-            'dt-genmapper-admin', 'wpApiGenmapper', [
-                'root' => esc_url_raw( rest_url() ),
-                'plugin_uri' => plugin_dir_url( __DIR__ ),
-                'nonce' => wp_create_nonce( 'wp_rest' ),
-                'current_user_login' => wp_get_current_user()->user_login,
-                'current_user_id' => get_current_user_id(),
-            ]
-        );
-    }
 
     /**
      * Builds page contents

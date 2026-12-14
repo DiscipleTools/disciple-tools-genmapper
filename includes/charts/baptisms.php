@@ -32,10 +32,10 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
      * Load scripts for the plugin
      */
     public function scripts() {
-        wp_enqueue_style( "hint", "https://cdnjs.cloudflare.com/ajax/libs/hint.css/2.5.1/hint.min.css", [], '2.5.1' );
+        wp_enqueue_style( "hint", self::HINT_URL, [], '2.5.1' );
         wp_enqueue_style( "baptism-styles", trailingslashit( plugin_dir_url( __FILE__ ) ) . "disciples/style.css", [], filemtime( plugin_dir_path( __FILE__ ) . "disciples/style.css" ) );
         wp_enqueue_style( "styles", trailingslashit( plugin_dir_url( __FILE__ ) ) . "style.css", [], filemtime( plugin_dir_path( __FILE__ ) . "style.css" ) );
-        wp_register_script( 'd3', 'https://d3js.org/d3.v5.min.js', false, '5' );
+        wp_register_script( 'd3', self::D3_URL, false, '5.16.0' );
 
         $group_fields = DT_Posts::get_post_field_settings( "groups" );
         wp_enqueue_script( 'gen-template', trailingslashit( plugin_dir_url( __FILE__ ) ) . "disciples/template.js", [
@@ -111,6 +111,53 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
     }
 
     /**
+     * Keeps the root, the nodes shared with the current user and the nodes leading to them.
+     * Nodes kept only as a path get a blank name and `hidden` set, as in the theme's personal genmap.
+     *
+     * @param array $nodes Tree rows with `id`, `parent_id` and `name`.
+     * @param int|string $root_id
+     * @return array
+     */
+    private function limit_to_shared_nodes( array $nodes, $root_id ) {
+        global $wpdb;
+        $ids = array_map( 'intval', array_column( $nodes, 'id' ) );
+        if ( empty( $ids ) ) {
+            return $nodes;
+        }
+        $placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+        // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $shared_ids = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM $wpdb->dt_share WHERE user_id = %d AND post_id IN ( $placeholders )", array_merge( [ get_current_user_id() ], $ids ) ) );
+        $shared_ids = array_map( 'intval', $shared_ids );
+
+        $parents = [];
+        foreach ( $nodes as $node ) {
+            $parents[ (int) $node['id'] ] = (int) $node['parent_id'];
+        }
+        $root_id = (int) $root_id;
+        $kept = [ $root_id => true ];
+        foreach ( $shared_ids as $id ) {
+            while ( isset( $parents[ $id ] ) && !isset( $kept[ $id ] ) ) {
+                $kept[ $id ] = true;
+                $id = $parents[ $id ];
+            }
+        }
+
+        $limited = [];
+        foreach ( $nodes as $node ) {
+            $id = (int) $node['id'];
+            if ( !isset( $kept[ $id ] ) ) {
+                continue;
+            }
+            if ( $id !== $root_id && !in_array( $id, $shared_ids, true ) ) {
+                $node['name'] = '';
+                $node['hidden'] = true;
+            }
+            $limited[] = $node;
+        }
+        return $limited;
+    }
+
+    /**
      * Respond to transfer request of files
      *
      * @param WP_REST_Request $request
@@ -141,10 +188,14 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
             foreach ( $baptisms_results as $values ){
                 if ( $values["id"] == (string) $contact_id ){
                     $node = $values;
-                    $node["parentId"] = 0;
+                    $node["parent_id"] = 0;
                 }
             }
+            if ( empty( $node ) ){
+                return $prepared_array;
+            }
             $baptisms_results = array_merge( [ $node ], $this->get_node_descendants( $baptisms_results, [ $contact_id ] ) );
+            $baptisms_results = $this->limit_to_shared_nodes( $baptisms_results, $contact_id );
         }
         if ( !empty( $params["node"] ) && $params["node"] != "null" ){
             $node = [];
@@ -161,7 +212,9 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
         $contact_ids = [];
         $baptisms = [];
         foreach ( $baptisms_results as $baptism ){
-            $contact_ids[] = $baptism["id"];
+            if ( empty( $baptism["hidden"] ) ){
+                $contact_ids[] = $baptism["id"];
+            }
             $baptisms[$baptism["id"]] = [
                 "id" => $baptism["id"],
                 "parentId" => $baptism["parent_id"] ?? 0,

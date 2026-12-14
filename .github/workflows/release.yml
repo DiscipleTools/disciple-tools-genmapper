@@ -27,7 +27,7 @@ jobs:
       run: |
         mkdir disciple-tools-genmapper |
         cp -r disciple-tools-genmapper.php spinner.svg LICENSE README.md includes languages version-control.json disciple-tools-genmapper/
-        zip -r disciple-tools-genmapper.zip disciple-tools-genmapper
+        zip -r disciple-tools-genmapper.zip disciple-tools-genmapper -x 'disciple-tools-genmapper/includes/admin/test/*' '*.DS_Store'
     - name: Create Release
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
