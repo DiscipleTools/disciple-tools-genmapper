@@ -32,7 +32,6 @@ abstract class DT_Genmapper_Metrics_Chart_Base
             if ( strpos( $url_path, 'metrics/genmapper' ) === 0 ) {
                 add_filter( 'dt_templates_for_urls', [ $this, 'base_add_url' ] ); // add custom URLs
                 add_action( 'wp_enqueue_scripts', [ $this, 'base_scripts' ], 99 );
-                add_action( 'rest_api_init', [ $this, 'base_api_routes' ] );
                 add_filter( 'script_loader_tag', [ __CLASS__, 'add_integrity' ], 10, 3 );
                 add_filter( 'style_loader_tag', [ __CLASS__, 'add_integrity' ], 10, 3 );
             }
@@ -115,33 +114,6 @@ abstract class DT_Genmapper_Metrics_Chart_Base
         return [
             "title" => $this->base_title,
         ];
-    }
-
-    /**
-     * Rest Endpoint
-     */
-    public function base_api_routes() {
-        register_rest_route(
-            $this->namespace, '/sample', [
-                'methods'  => 'POST',
-                'callback' => [ $this, 'base_sample' ],
-                'permission_callback' => '__return_true',
-            ]
-        );
-    }
-
-    public function base_sample( WP_REST_Request $request ) {
-        if ( $this->has_permission() ){
-            return new WP_Error( __METHOD__, __( 'Permission Denied' ) );
-        }
-        $params = $request->get_params();
-        if ( isset( $params['button_data'] ) ) {
-            // Do something
-            $results = $params['button_data'];
-            return $results;
-        } else {
-            return new WP_Error( __METHOD__, __( 'Missing parameters.' ) );
-        }
     }
 
     public function has_permission(){
