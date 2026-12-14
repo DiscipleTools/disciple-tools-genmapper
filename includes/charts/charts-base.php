@@ -33,8 +33,29 @@ abstract class DT_Genmapper_Metrics_Chart_Base
                 add_filter( 'dt_templates_for_urls', [ $this, 'base_add_url' ] ); // add custom URLs
                 add_action( 'wp_enqueue_scripts', [ $this, 'base_scripts' ], 99 );
                 add_action( 'rest_api_init', [ $this, 'base_api_routes' ] );
+                add_filter( 'script_loader_tag', [ __CLASS__, 'add_integrity' ], 10, 3 );
+                add_filter( 'style_loader_tag', [ __CLASS__, 'add_integrity' ], 10, 3 );
             }
         }
+    }
+
+    const D3_URL = 'https://cdnjs.cloudflare.com/ajax/libs/d3/5.16.0/d3.min.js';
+    const HINT_URL = 'https://cdnjs.cloudflare.com/ajax/libs/hint.css/2.5.1/hint.min.css';
+
+    /**
+     * Adds Subresource Integrity to the CDN script and stylesheet tags of the charts.
+     */
+    public static function add_integrity( $tag, $handle, $url ) {
+        $hashes = [
+            self::D3_URL => 'sha512-FHsFVKQ/T1KWJDGSbrUhTJyS1ph3eRrxI228ND0EGaEp6v4a/vGwPWd3Dtd/+9cI7ccofZvl/wulICEurHN1pg==',
+            self::HINT_URL => 'sha512-mSGsG6ElTygmiYj2xk3RvLcMS17DZoA+5QaExIbYGw/rNyxX/q/QE4fago1qFrkRu/RSZr4jZCIXGNaawM2sGg==',
+        ];
+        $url = strtok( (string) $url, '?' );
+        if ( !isset( $hashes[ $url ] ) ) {
+            return $tag;
+        }
+        $attributes = ' integrity="' . esc_attr( $hashes[ $url ] ) . '" crossorigin="anonymous"';
+        return preg_replace( '/ (src|href)=/', $attributes . ' $1=', $tag, 1 );
     }
 
     public function base_menu( $content ) {
