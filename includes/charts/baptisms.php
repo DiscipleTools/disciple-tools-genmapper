@@ -96,7 +96,7 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
                 [
                     'methods'  => WP_REST_Server::READABLE,
                     'callback' => [ $this, 'baptisms' ],
-                    'permission_callback' => '__return_true',
+                    'permission_callback' => [ $this, 'has_permission' ],
                 ],
             ]
         );

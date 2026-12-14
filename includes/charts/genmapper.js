@@ -204,7 +204,7 @@ class GenMapper {
     // select first element
     this.editFieldElements[Object.keys(this.editFieldElements)[0]].select()
 
-    this.editParentElement.innerHTML = d.parent ? d.parent.data.name : 'N/A'
+    this.editParentElement.textContent = d.parent ? window.lodash.unescape(d.parent.data.name) : 'N/A'
     const groupData = d.data
     const group = d
     d3.select('#edit-submit').on('click', () => { this.editGroup(groupData) })
