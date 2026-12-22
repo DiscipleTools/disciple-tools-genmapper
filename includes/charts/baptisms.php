@@ -104,7 +104,7 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
 
     public static function array_to_sql( $values ) {
         foreach ( $values as &$val ) {
-            $val = "'" . esc_sql( trim( $val ) ) . "'";
+            $val = "'" . esc_sql( trim( $val ?? "" ) ) . "'";
         }
 
         return implode( ',', $values );
@@ -198,7 +198,7 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
             $baptisms_results = $this->limit_to_shared_nodes( $baptisms_results, $contact_id );
         }
         if ( !empty( $params["node"] ) && $params["node"] != "null" ){
-            $node = [];
+            $node = [ "id" => null, "name" => null ];
             foreach ( $baptisms_results as $res ){
                 if ( $res["id"] === $params["node"] ){
                     $node = $res;
@@ -215,7 +215,7 @@ class DT_Genmapper_Baptisms_Chart extends DT_Genmapper_Metrics_Chart_Base
             if ( empty( $baptism["hidden"] ) ){
                 $contact_ids[] = $baptism["id"];
             }
-            $baptisms[$baptism["id"]] = [
+            $baptisms[$baptism["id"] ?? ""] = [
                 "id" => $baptism["id"],
                 "parentId" => $baptism["parent_id"] ?? 0,
                 "name" => $baptism["name"],

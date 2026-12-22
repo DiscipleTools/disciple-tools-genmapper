@@ -136,8 +136,30 @@ class DT_Genmapper_Groups_Chart extends DT_Genmapper_Metrics_Chart_Base
             return $groups;
         }
 
-        if ( !empty( $params["node"] && $params["node"] != "null" )) {
-            $node = [];
+        if ( !empty( $params["node"] ) && $params["node"] != "null" ) {
+            $node = array_fill_keys( [
+                'id',
+                'name',
+                'group_status',
+                'group_type',
+                'coach',
+                'location_name',
+                'start_date',
+                'total_members',
+                'total_believers',
+                'total_baptized',
+                'total_baptized_by_group',
+                'health_metrics_baptism',
+                'health_metrics_bible',
+                'health_metrics_commitment',
+                'health_metrics_communion',
+                'health_metrics_giving',
+                'health_metrics_leaders',
+                'health_metrics_fellowship',
+                'health_metrics_praise',
+                'health_metrics_prayer',
+                'health_metrics_sharing',
+            ], null );
             foreach ($groups as $group) {
                 if ($group["id"] === $params["node"]) {
                     $prepared_array = [];
